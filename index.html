@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asesmen Kimia SMA</title>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+  :root{--bg:#f4f7fb;--card:#fff;--ink:#1f2a37;--muted:#6b7280;--brand:#0f766e;--brand2:#14b8a6;--ok:#16a34a;--okbg:#dcfce7;--bad:#dc2626;--badbg:#fee2e2;--line:#e5e7eb}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+  header{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;padding:22px 16px;text-align:center}
+  header h1{margin:0;font-size:1.5rem}
+  header p{margin:4px 0 0;opacity:.9;font-size:.95rem}
+  main{max-width:720px;margin:20px auto;padding:0 14px 40px}
+  .card{background:var(--card);border-radius:14px;padding:22px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+  label{display:block;font-weight:600;margin:14px 0 6px}
+  input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;font-size:1rem}
+  input:focus{outline:2px solid var(--brand2);border-color:transparent}
+  button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:12px 20px;font-weight:600}
+  .primary{background:var(--brand);color:#fff}
+  .primary:hover{background:#0d5f58}
+  .primary:disabled{opacity:.5;cursor:not-allowed}
+  .secondary{background:#e2e8f0;color:var(--ink)}
+  .hidden{display:none}
+  .progress-wrap{display:flex;justify-content:space-between;font-size:.9rem;color:var(--muted);margin-bottom:6px}
+  .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:18px}
+  .bar>div{height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--brand2));transition:width .3s}
+  .topic{display:inline-block;background:#ccfbf1;color:#0f766e;font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:99px;margin-bottom:10px}
+  .question{font-size:1.15rem;font-weight:600;margin:0 0 18px}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .choice{background:#fff;border:2px solid var(--line);font-size:1.05rem;padding:14px}
+  .choice:hover:not(:disabled){border-color:var(--brand2)}
+  .choice.correct{background:var(--okbg);border-color:var(--ok);color:#14532d}
+  .choice.wrong{background:var(--badbg);border-color:var(--bad);color:#7f1d1d}
+  .choice:disabled{cursor:default}
+  .feedback{margin-top:18px;padding:14px 16px;border-radius:10px;border-left:5px solid}
+  .feedback.ok{background:var(--okbg);border-color:var(--ok)}
+  .feedback.no{background:var(--badbg);border-color:var(--bad)}
+  .feedback b{display:block;margin-bottom:4px}
+  .nav{margin-top:18px;text-align:right}
+  .score{font-size:3rem;font-weight:800;color:var(--brand);text-align:center;margin:6px 0}
+  .center{text-align:center}
+  .status{margin:12px 0;padding:10px 14px;border-radius:9px;font-size:.95rem}
+  .status.ok{background:var(--okbg);color:#14532d}
+  .status.err{background:var(--badbg);color:#7f1d1d}
+  .status.info{background:#e0f2fe;color:#075985}
+  .review-item{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;font-size:.95rem}
+  .review-item.ok{border-left:5px solid var(--ok)}
+  .review-item.no{border-left:5px solid var(--bad)}
+  .review-item small{color:var(--muted)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+  @media(max-width:480px){.choices{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🧪 Asesmen Kimia SMA</h1>
+  <p>30 soal Benar / Salah &bull; Umpan balik langsung &bull; Hasil dikirim ke email guru</p>
+</header>
+
+<main>
+  <!-- LAYAR 1: IDENTITAS -->
+  <section id="screen-start" class="card">
+    <h2 style="margin-top:0">Selamat datang!</h2>
+    <p>Tentukan apakah setiap pernyataan berikut <b>Benar</b> atau <b>Salah</b>. Setelah menjawab, kamu akan langsung melihat kunci jawaban dan penjelasannya.</p>
+    <label for="nama">Nama lengkap</label>
+    <input id="nama" type="text" placeholder="Contoh: Budi Santoso" autocomplete="name">
+    <label for="kelas">Kelas</label>
+    <input id="kelas" type="text" placeholder="Contoh: X IPA 1">
+    <label for="emailSiswa">Email siswa (opsional)</label>
+    <input id="emailSiswa" type="email" placeholder="nama@email.com">
+    <div id="startErr" class="status err hidden"></div>
+    <div style="margin-top:20px"><button id="btnStart" class="primary" style="width:100%">Mulai Asesmen</button></div>
+  </section>
+
+  <!-- LAYAR 2: KUIS -->
+  <section id="screen-quiz" class="card hidden">
+    <div class="progress-wrap"><span id="progText">Soal 1 / 30</span><span id="scoreLive">Benar: 0</span></div>
+    <div class="bar"><div id="progBar"></div></div>
+    <span id="topic" class="topic"></span>
+    <p id="qText" class="question"></p>
+    <div class="choices">
+      <button class="choice" id="btnTrue">✔ Benar</button>
+      <button class="choice" id="btnFalse">✘ Salah</button>
+    </div>
+    <div id="feedback" class="feedback hidden"></div>
+    <div class="nav"><button id="btnNext" class="primary hidden">Soal Berikutnya →</button></div>
+  </section>
+
+  <!-- LAYAR 3: HASIL -->
+  <section id="screen-result" class="card hidden">
+    <h2 class="center" style="margin-top:0">Hasil Asesmen</h2>
+    <p class="center" id="resName" style="margin:0;color:var(--muted)"></p>
+    <div class="score" id="resScore"></div>
+    <p class="center" id="resDetail"></p>
+    <div id="mailStatus" class="status info">Menyiapkan pengiriman hasil ke email...</div>
+    <div class="actions">
+      <button id="btnResend" class="primary hidden">📧 Kirim Ulang ke Email</button>
+      <button id="btnMailto" class="secondary hidden">✉ Kirim lewat aplikasi email</button>
+      <button id="btnRestart" class="secondary">🔄 Ulangi</button>
+    </div>
+    <h3 style="margin-top:28px">Pembahasan</h3>
+    <div id="review"></div>
+  </section>
+</main>
+
+<script>
+/* =====================================================
+   ⚙️ KONFIGURASI — WAJIB DIISI
+   ===================================================== */
+const CONFIG = {
+  EMAILJS_PUBLIC_KEY : "ISI_PUBLIC_KEY_EMAILJS",   // EmailJS > Account > API keys
+  EMAILJS_SERVICE_ID : "ISI_SERVICE_ID",           // EmailJS > Email Services
+  EMAILJS_TEMPLATE_ID: "ISI_TEMPLATE_ID",          // EmailJS > Email Templates
+  EMAIL_GURU         : "emailanda@gmail.com",      // email tujuan hasil asesmen
+  JUDUL              : "Asesmen Kimia SMA",
+  ACAK_SOAL          : true                        // true = urutan soal diacak
+};
+
+/* =====================================================
+   📚 BANK SOAL (30 soal)
+   a: true = Benar, false = Salah
+   ===================================================== */
+const SOAL = [
+  {t:"Struktur Atom", q:"Nomor atom suatu unsur menunjukkan jumlah proton dalam inti atomnya.", a:true,
+   e:"Benar. Nomor atom (Z) = jumlah proton. Pada atom netral, jumlah proton sama dengan jumlah elektron."},
+  {t:"Struktur Atom", q:"Isotop adalah atom-atom dari unsur yang sama yang memiliki jumlah neutron berbeda.", a:true,
+   e:"Benar. Isotop memiliki nomor atom (proton) sama, tetapi nomor massa berbeda karena jumlah neutronnya berbeda, contoh ¹²C dan ¹⁴C."},
+  {t:"Struktur Atom", q:"Massa elektron hampir sama dengan massa proton.", a:false,
+   e:"Salah. Massa proton sekitar 1.836 kali massa elektron. Massa atom hampir seluruhnya berasal dari proton dan neutron di inti."},
+  {t:"Struktur Atom", q:"Konfigurasi elektron atom Na (nomor atom 11) adalah 2 8 1.", a:true,
+   e:"Benar. 11 elektron diisi berurutan: kulit K = 2, kulit L = 8, sisanya 1 di kulit M, sehingga Na punya 1 elektron valensi."},
+  {t:"Sistem Periodik", q:"Dalam satu golongan, dari atas ke bawah jari-jari atom cenderung bertambah besar.", a:true,
+   e:"Benar. Dari atas ke bawah jumlah kulit elektron bertambah sehingga jari-jari atom membesar."},
+  {t:"Sistem Periodik", q:"Dalam satu periode, dari kiri ke kanan energi ionisasi pertama cenderung meningkat.", a:true,
+   e:"Benar. Muatan inti efektif bertambah dan jari-jari mengecil sehingga elektron terluar lebih sulit dilepas."},
+  {t:"Sistem Periodik", q:"Gas mulia sangat reaktif karena hanya memiliki sedikit elektron valensi.", a:false,
+   e:"Salah. Gas mulia umumnya sangat stabil (sukar bereaksi) karena konfigurasi elektron valensinya sudah penuh (duplet atau oktet)."},
+  {t:"Ikatan Kimia", q:"Ikatan ion terbentuk melalui serah terima elektron, umumnya antara atom logam dan nonlogam.", a:true,
+   e:"Benar. Logam melepas elektron menjadi kation dan nonlogam menerima elektron menjadi anion, lalu keduanya tarik-menarik secara elektrostatik, contoh NaCl."},
+  {t:"Ikatan Kimia", q:"Molekul H₂O bersifat nonpolar karena bentuknya simetris.", a:false,
+   e:"Salah. H₂O berbentuk bengkok (V) dengan 2 pasang elektron bebas pada atom O, sehingga momen dipolnya tidak saling menghilangkan dan molekul bersifat polar."},
+  {t:"Ikatan Kimia", q:"Ikatan hidrogen antarmolekul menyebabkan titik didih H₂O lebih tinggi dibandingkan H₂S.", a:true,
+   e:"Benar. Antarmolekul H₂O terbentuk ikatan hidrogen yang kuat (O sangat elektronegatif), sehingga dibutuhkan energi lebih besar untuk memisahkannya."},
+  {t:"Ikatan Kimia", q:"Bentuk molekul CO₂ adalah linear.", a:true,
+   e:"Benar. Atom pusat C memiliki 2 pasang elektron ikatan dan tanpa pasangan elektron bebas, sehingga bentuknya linear dengan sudut 180°."},
+  {t:"Stoikiometri", q:"Satu mol zat mengandung 6,02 × 10²³ partikel.", a:true,
+   e:"Benar. Itulah bilangan Avogadro (L) = 6,02 × 10²³ partikel per mol."},
+  {t:"Stoikiometri", q:"Massa molekul relatif (Mr) H₂O adalah 18 (Ar H = 1 dan Ar O = 16).", a:true,
+   e:"Benar. Mr H₂O = (2 × 1) + 16 = 18."},
+  {t:"Stoikiometri", q:"Pada keadaan standar (STP: 0°C, 1 atm), volume 1 mol gas adalah 22,4 liter.", a:true,
+   e:"Benar. Volume molar gas pada STP = 22,4 L/mol."},
+  {t:"Stoikiometri", q:"Pereaksi pembatas adalah pereaksi yang jumlahnya berlebih setelah reaksi selesai.", a:false,
+   e:"Salah. Pereaksi pembatas adalah pereaksi yang habis lebih dulu sehingga membatasi jumlah produk yang terbentuk."},
+  {t:"Asam Basa", q:"Larutan dengan pH = 3 bersifat basa.", a:false,
+   e:"Salah. pH < 7 bersifat asam. pH = 3 adalah larutan asam."},
+  {t:"Asam Basa", q:"pH larutan HCl 0,01 M adalah 2.", a:true,
+   e:"Benar. HCl asam kuat, [H⁺] = 0,01 = 10⁻² M, maka pH = −log 10⁻² = 2."},
+  {t:"Asam Basa", q:"Larutan penyangga (buffer) mampu mempertahankan pH ketika ditambah sedikit asam atau basa.", a:true,
+   e:"Benar. Buffer mengandung pasangan asam-basa konjugasi yang menetralkan sedikit asam atau basa yang ditambahkan, sehingga perubahan pH sangat kecil."},
+  {t:"Termokimia", q:"Reaksi eksoterm melepaskan kalor ke lingkungan dan memiliki nilai ΔH negatif.", a:true,
+   e:"Benar. Pada reaksi eksoterm, energi sistem berkurang (ΔH < 0) dan suhu lingkungan naik."},
+  {t:"Termokimia", q:"Pada reaksi endoterm, suhu lingkungan akan naik.", a:false,
+   e:"Salah. Reaksi endoterm menyerap kalor dari lingkungan sehingga suhu lingkungan turun dan ΔH bernilai positif."},
+  {t:"Laju Reaksi", q:"Katalis mempercepat reaksi dengan cara menurunkan energi aktivasi.", a:true,
+   e:"Benar. Katalis menyediakan jalur reaksi dengan energi aktivasi lebih rendah sehingga lebih banyak tumbukan yang efektif."},
+  {t:"Laju Reaksi", q:"Katalis ikut habis bereaksi dan berubah secara permanen selama reaksi.", a:false,
+   e:"Salah. Katalis tidak habis dan tidak berubah permanen. Di akhir reaksi jumlah dan sifat kimianya tetap, dan tidak menggeser letak kesetimbangan."},
+  {t:"Laju Reaksi", q:"Menaikkan suhu pada umumnya mempercepat laju reaksi.", a:true,
+   e:"Benar. Suhu naik membuat energi kinetik partikel meningkat sehingga tumbukan lebih sering dan lebih banyak yang mencapai energi aktivasi."},
+  {t:"Kesetimbangan", q:"Pada kesetimbangan dinamis, laju reaksi ke kanan sama dengan laju reaksi ke kiri.", a:true,
+   e:"Benar. Reaksi tetap berlangsung di tingkat molekul, tetapi konsentrasi zat tidak berubah karena kedua laju sama besar."},
+  {t:"Kesetimbangan", q:"Menurut asas Le Chatelier, menambah konsentrasi pereaksi menggeser kesetimbangan ke arah produk.", a:true,
+   e:"Benar. Sistem melawan gangguan dengan mengurangi pereaksi yang ditambahkan, sehingga kesetimbangan bergeser ke kanan (produk)."},
+  {t:"Redoks", q:"Oksidasi adalah peristiwa penurunan bilangan oksidasi.", a:false,
+   e:"Salah. Oksidasi adalah peningkatan bilangan oksidasi (pelepasan elektron). Penurunan bilangan oksidasi disebut reduksi."},
+  {t:"Redoks", q:"Bilangan oksidasi Mn dalam KMnO₄ adalah +7.", a:true,
+   e:"Benar. K = +1 dan 4 O = −8. Agar total 0: (+1) + Mn + (−8) = 0, maka Mn = +7."},
+  {t:"Elektrokimia", q:"Pada sel Volta, anode adalah tempat terjadinya reaksi oksidasi.", a:true,
+   e:"Benar. Di anode terjadi oksidasi (pelepasan elektron), sedangkan di katode terjadi reduksi. Pada sel Volta anode bermuatan negatif."},
+  {t:"Hidrokarbon", q:"Alkana adalah hidrokarbon tak jenuh yang memiliki ikatan rangkap dua.", a:false,
+   e:"Salah. Alkana adalah hidrokarbon jenuh (hanya ikatan tunggal) dengan rumus umum CₙH₂ₙ₊₂. Ikatan rangkap dua dimiliki alkena."},
+  {t:"Hidrokarbon", q:"Rumus molekul etena adalah C₂H₄.", a:true,
+   e:"Benar. Etena adalah alkena dengan n = 2 (rumus umum CₙH₂ₙ), sehingga rumusnya C₂H₄ dengan satu ikatan rangkap dua C=C."}
+];
+
+/* =====================================================
+   🔧 LOGIKA APLIKASI
+   ===================================================== */
+const $ = id => document.getElementById(id);
+let soal = [], idx = 0, benar = 0, jawaban = [], siswa = {}, hasilTeks = "";
+
+function tampil(id){
+  ["screen-start","screen-quiz","screen-result"].forEach(s => $(s).classList.add("hidden"));
+  $(id).classList.remove("hidden");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function acak(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+$("btnStart").onclick = () => {
+  const nama = $("nama").value.trim(), kelas = $("kelas").value.trim(), em = $("emailSiswa").value.trim();
+  const err = $("startErr");
+  if(!nama || !kelas){ err.textContent = "Nama dan kelas wajib diisi."; err.classList.remove("hidden"); return; }
+  if(em && !/^\S+@\S+\.\S+$/.test(em)){ err.textContent = "Format email siswa tidak valid."; err.classList.remove("hidden"); return; }
+  err.classList.add("hidden");
+  siswa = {nama, kelas, email: em};
+  soal = CONFIG.ACAK_SOAL ? acak(SOAL) : SOAL.slice();
+  idx = 0; benar = 0; jawaban = [];
+  tampil("screen-quiz");
+  muatSoal();
+};
+
+function muatSoal(){
+  const s = soal[idx];
+  $("progText").textContent = `Soal ${idx+1} / ${soal.length}`;
+  $("scoreLive").textContent = `Benar: ${benar}`;
+  $("progBar").style.width = (idx/soal.length*100) + "%";
+  $("topic").textContent = s.t;
+  $("qText").textContent = s.q;
+  $("feedback").classList.add("hidden");
+  $("btnNext").classList.add("hidden");
+  [$("btnTrue"),$("btnFalse")].forEach(b => {b.disabled=false; b.className="choice";});
+}
+
+function jawab(pilihan){
+  const s = soal[idx], tepat = pilihan === s.a;
+  if(tepat) benar++;
+  jawaban.push({pilihan, tepat});
+  $("btnTrue").disabled = $("btnFalse").disabled = true;
+  const btnPilih = pilihan ? $("btnTrue") : $("btnFalse");
+  const btnKunci = s.a ? $("btnTrue") : $("btnFalse");
+  btnKunci.classList.add("correct");
+  if(!tepat) btnPilih.classList.add("wrong");
+  const fb = $("feedback");
+  fb.className = "feedback " + (tepat ? "ok" : "no");
+  fb.innerHTML = `<b>${tepat ? "✅ Jawabanmu benar!" : "❌ Jawabanmu kurang tepat."} Kunci: ${s.a ? "BENAR" : "SALAH"}</b>${s.e}`;
+  $("scoreLive").textContent = `Benar: ${benar}`;
+  $("btnNext").textContent = (idx === soal.length-1) ? "Lihat Hasil ✓" : "Soal Berikutnya →";
+  $("btnNext").classList.remove("hidden");
+}
+$("btnTrue").onclick  = () => jawab(true);
+$("btnFalse").onclick = () => jawab(false);
+$("btnNext").onclick  = () => { idx++; (idx < soal.length) ? muatSoal() : selesai(); };
+
+function selesai(){
+  $("progBar").style.width = "100%";
+  const total = soal.length, nilai = Math.round(benar/total*100);
+  $("resName").textContent = `${siswa.nama} — ${siswa.kelas}`;
+  $("resScore").textContent = nilai;
+  $("resDetail").textContent = `Benar ${benar} dari ${total} soal (${total-benar} salah)`;
+
+  let html = "", teks = "";
+  soal.forEach((s,i) => {
+    const j = jawaban[i];
+    html += `<div class="review-item ${j.tepat?"ok":"no"}">
+      <small>No. ${i+1} • ${s.t}</small><br><b>${s.q}</b><br>
+      Jawabanmu: <b>${j.pilihan?"Benar":"Salah"}</b> ${j.tepat?"✅":"❌"} • Kunci: <b>${s.a?"Benar":"Salah"}</b><br>
+      <small>${s.e}</small></div>`;
+    teks += `${i+1}. [${s.t}] ${s.q}\n   Jawaban siswa: ${j.pilihan?"Benar":"Salah"} | Kunci: ${s.a?"Benar":"Salah"} | ${j.tepat?"BENAR":"SALAH"}\n`;
+  });
+  $("review").innerHTML = html;
+  hasilTeks = teks;
+  tampil("screen-result");
+  kirimEmail();
+}
+
+function paramEmail(){
+  const total = soal.length, nilai = Math.round(benar/total*100);
+  return {
+    to_email: CONFIG.EMAIL_GURU,
+    judul: CONFIG.JUDUL,
+    student_name: siswa.nama,
+    student_class: siswa.kelas,
+    student_email: siswa.email || "-",
+    score: nilai,
+    correct: benar,
+    total: total,
+    wrong: total - benar,
+    waktu: new Date().toLocaleString("id-ID",{timeZone:"Asia/Jakarta"}) + " WIB",
+    details: hasilTeks
+  };
+}
+
+function setStatus(cls, msg){ const el=$("mailStatus"); el.className="status "+cls; el.textContent=msg; }
+
+async function kirimEmail(){
+  const belumDiisi = CONFIG.EMAILJS_PUBLIC_KEY.startsWith("ISI_");
+  $("btnMailto").classList.remove("hidden");
+  if(belumDiisi || typeof emailjs === "undefined"){
+    setStatus("err","EmailJS belum dikonfigurasi. Gunakan tombol 'Kirim lewat aplikasi email' sebagai alternatif.");
+    return;
+  }
+  setStatus("info","Mengirim hasil ke email guru...");
+  $("btnResend").classList.add("hidden");
+  try{
+    emailjs.init({publicKey: CONFIG.EMAILJS_PUBLIC_KEY});
+    await emailjs.send(CONFIG.EMAILJS_SERVICE_ID, CONFIG.EMAILJS_TEMPLATE_ID, paramEmail());
+    setStatus("ok","✅ Hasil berhasil dikirim ke email guru.");
+  }catch(e){
+    console.error(e);
+    setStatus("err","Gagal mengirim email otomatis. Coba kirim ulang atau gunakan aplikasi email.");
+    $("btnResend").classList.remove("hidden");
+  }
+}
+$("btnResend").onclick = kirimEmail;
+
+$("btnMailto").onclick = () => {
+  const p = paramEmail();
+  const subjek = `${CONFIG.JUDUL} - ${p.student_name} (${p.student_class})`;
+  const isi = `Nama: ${p.student_name}\nKelas: ${p.student_class}\nNilai: ${p.score}\nBenar: ${p.correct}/${p.total}\nWaktu: ${p.waktu}\n\nRincian:\n${p.details}`;
+  location.href = `mailto:${CONFIG.EMAIL_GURU}?subject=${encodeURIComponent(subjek)}&body=${encodeURIComponent(isi)}`;
+};
+
+$("btnRestart").onclick = () => {
+  $("btnResend").classList.add("hidden"); $("btnMailto").classList.add("hidden");
+  tampil("screen-start");
+};
+</script>
+</body>
+</html>
